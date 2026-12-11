@@ -1,35 +1,40 @@
 blueprint:
-  name: Tapo S505 + ZBMINI Desacoplado (Multi-Lâmpadas, Multi-Relés e Sync LED)
+  name: Decoupled Tapo S505 + ZBMINI Relay (Multi-Light, Multi-Relay & LED Sync)
   description: >-
-    Controla uma ou várias lâmpadas inteligentes no 1º clique do Tapo S505 (Wi-Fi),
-    alterna um ou vários relés ZBMINI (Zigbee) no clique duplo rápido e mantém o LED
-    do interruptor sincronizado com o estado das lâmpadas.
+    Created by WFRAGA.
+    Controls one or multiple smart lights immediately on the 1st click of a Tapo S505 switch (Matter or Wi-Fi),
+    toggles one or multiple ZBMINI relays (Zigbee) on a quick double-click, and keeps the switch LED
+    synchronized with the actual state of the lights.
   domain: automation
+  author: WFRAGA
+  source_url: https://githubusercontent.com
   input:
     tapo_switch:
-      name: Interruptor Tapo (Wi-Fi)
-      description: Selecione a entidade switch do seu Tapo S505 (ex. switch.tapo_s505_1)
+      name: Tapo Switch (Matter / Wi-Fi)
+      description: Select your Tapo S505 entity (exposed as light or switch in Matter/TP-Link)
       selector:
         entity:
           filter:
-            - domain: switch
+            - domain:
+                - switch
+                - light
     smart_light:
-      name: Lâmpada(s) Inteligente(s)
-      description: Selecione uma ou mais lâmpadas (ou área/dispositivo) para ligar e desligar no 1º clique
+      name: Smart Light(s)
+      description: Select one or more smart lights (or an area/device) to toggle on a single click
       selector:
         target:
           entity:
             - domain: light
     zbmini_relay:
-      name: Relé(s) Sonoff ZBMINI (Zigbee)
-      description: Selecione um ou mais canais de relé ZBMINI que cortam a energia no 2º clique
+      name: Sonoff ZBMINI Relay(s) (Zigbee)
+      description: Select one or more ZBMINI relay channels to cut/restore power on a quick double-click
       selector:
         target:
           entity:
             - domain: switch
     double_click_window:
-      name: Tempo máximo para clique duplo (segundos)
-      description: Intervalo máximo entre dois cliques para acionar o(s) relé(s) ZBMINI (padrão 1.2s)
+      name: Double-Click Max Window (seconds)
+      description: Maximum time interval between two clicks to trigger the ZBMINI relay(s) (default 1.2s)
       default: 1.2
       selector:
         number:
@@ -37,16 +42,16 @@ blueprint:
           max: 3.0
           step: 0.1
           mode: slider
-          unit_of_measurement: segundos
+          unit_of_measurement: seconds
     sync_led:
-      name: Sincronizar LED do Tapo com as lâmpadas
-      description: Atualiza o estado/LED do interruptor Tapo caso as lâmpadas sejam ligadas ou desligadas pelo app ou voz
+      name: Sync Tapo Switch LED with Lights
+      description: Updates the Tapo switch state/LED when lights are controlled externally via app or voice
       default: true
       selector:
         boolean: {}
     sync_delay:
-      name: Atraso na sincronização do LED (segundos)
-      description: Tempo de espera antes de sincronizar o LED do Tapo para evitar conflito com o clique duplo (padrão 2.0s)
+      name: LED Sync Delay (seconds)
+      description: Wait time before syncing the Tapo LED to prevent conflicts with double-clicks (default 2.0s)
       default: 2.0
       selector:
         number:
@@ -54,7 +59,7 @@ blueprint:
           max: 5.0
           step: 0.1
           mode: slider
-          unit_of_measurement: segundos
+          unit_of_measurement: seconds
 
 mode: single
 
@@ -103,13 +108,13 @@ conditions: []
 
 actions:
   - choose:
-      # CAMINHO 1: O clique veio do interruptor físico Tapo
+      # PATH 1: Physical click came from the Tapo switch
       - conditions:
           - condition: trigger
             id: tapo_clicked
         sequence:
           - choose:
-              # Subcaso 1A: Clique duplo rápido -> Alterna todos os relés ZBMINI selecionados
+              # Subcase 1A: Quick double-click -> Toggle all selected ZBMINI relays
               - conditions:
                   - condition: template
                     value_template: >-
@@ -118,12 +123,12 @@ actions:
                   - action: switch.toggle
                     target: !input zbmini_relay
 
-            # Subcaso 1B: Clique simples -> Liga/Desliga todas as lâmpadas imediatamente
+            # Subcase 1B: Single click -> Immediately turn on/off all selected smart lights
             default:
               - action: "light.turn_{{ trigger.to_state.state }}"
                 target: !input smart_light
 
-      # CAMINHO 2: Uma lâmpada mudou de estado pelo app/voz -> Aguarda o delay configurado e atualiza o LED
+      # PATH 2: A smart light turned on via app/voice -> Wait configured delay and sync Tapo LED
       - conditions:
           - condition: trigger
             id: light_changed
@@ -140,11 +145,11 @@ actions:
                 entity_id: !input tapo_switch
                 state: "off"
             then:
-              - action: switch.turn_on
+              - action: homeassistant.turn_on
                 target:
                   entity_id: !input tapo_switch
 
-  # Sincronização caso todas as lâmpadas sejam apagadas pelo app/voz enquanto o Tapo está ligado
+  # Sync Tapo LED off if all tracked lights are turned off via app/voice while Tapo is still on
   - if:
       - condition: template
         value_template: >-
@@ -159,6 +164,6 @@ actions:
             entity_id: !input tapo_switch
             state: "on"
         then:
-          - action: switch.turn_off
+          - action: homeassistant.turn_off
             target:
               entity_id: !input tapo_switch
