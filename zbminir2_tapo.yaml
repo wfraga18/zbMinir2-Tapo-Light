@@ -1,0 +1,164 @@
+blueprint:
+  name: Tapo S505 + ZBMINI Desacoplado (Multi-Lâmpadas, Multi-Relés e Sync LED)
+  description: >-
+    Controla uma ou várias lâmpadas inteligentes no 1º clique do Tapo S505 (Wi-Fi),
+    alterna um ou vários relés ZBMINI (Zigbee) no clique duplo rápido e mantém o LED
+    do interruptor sincronizado com o estado das lâmpadas.
+  domain: automation
+  input:
+    tapo_switch:
+      name: Interruptor Tapo (Wi-Fi)
+      description: Selecione a entidade switch do seu Tapo S505 (ex. switch.tapo_s505_1)
+      selector:
+        entity:
+          filter:
+            - domain: switch
+    smart_light:
+      name: Lâmpada(s) Inteligente(s)
+      description: Selecione uma ou mais lâmpadas (ou área/dispositivo) para ligar e desligar no 1º clique
+      selector:
+        target:
+          entity:
+            - domain: light
+    zbmini_relay:
+      name: Relé(s) Sonoff ZBMINI (Zigbee)
+      description: Selecione um ou mais canais de relé ZBMINI que cortam a energia no 2º clique
+      selector:
+        target:
+          entity:
+            - domain: switch
+    double_click_window:
+      name: Tempo máximo para clique duplo (segundos)
+      description: Intervalo máximo entre dois cliques para acionar o(s) relé(s) ZBMINI (padrão 1.2s)
+      default: 1.2
+      selector:
+        number:
+          min: 0.4
+          max: 3.0
+          step: 0.1
+          mode: slider
+          unit_of_measurement: segundos
+    sync_led:
+      name: Sincronizar LED do Tapo com as lâmpadas
+      description: Atualiza o estado/LED do interruptor Tapo caso as lâmpadas sejam ligadas ou desligadas pelo app ou voz
+      default: true
+      selector:
+        boolean: {}
+    sync_delay:
+      name: Atraso na sincronização do LED (segundos)
+      description: Tempo de espera antes de sincronizar o LED do Tapo para evitar conflito com o clique duplo (padrão 2.0s)
+      default: 2.0
+      selector:
+        number:
+          min: 0.2
+          max: 5.0
+          step: 0.1
+          mode: slider
+          unit_of_measurement: segundos
+
+mode: single
+
+variables:
+  tapo_entity: !input tapo_switch
+  lights_target: !input smart_light
+  window: !input double_click_window
+  enable_sync: !input sync_led
+  led_sync_delay: !input sync_delay
+  tracked_lights: >-
+    {% set ns = namespace(entities=[]) %}
+    {% if lights_target.entity_id is defined %}
+      {% set e = lights_target.entity_id %}
+      {% set ns.entities = ns.entities + ([e] if e is string else e) %}
+    {% endif %}
+    {% if lights_target.device_id is defined %}
+      {% set d = lights_target.device_id %}
+      {% for dev in ([d] if d is string else d) %}
+        {% set ns.entities = ns.entities + (device_entities(dev) | select('match', '^light\.') | list) %}
+      {% endfor %}
+    {% endif %}
+    {% if lights_target.area_id is defined %}
+      {% set a = lights_target.area_id %}
+      {% for area in ([a] if a is string else a) %}
+        {% set ns.entities = ns.entities + (area_entities(area) | select('match', '^light\.') | list) %}
+      {% endfor %}
+    {% endif %}
+    {{ ns.entities | unique | list }}
+
+triggers:
+  - id: tapo_clicked
+    trigger: state
+    entity_id: !input tapo_switch
+    from:
+      - "on"
+      - "off"
+    to:
+      - "on"
+      - "off"
+  - id: light_changed
+    trigger: template
+    value_template: >-
+      {{ enable_sync and (tracked_lights | select('is_state', 'on') | list | count > 0) }}
+
+conditions: []
+
+actions:
+  - choose:
+      # CAMINHO 1: O clique veio do interruptor físico Tapo
+      - conditions:
+          - condition: trigger
+            id: tapo_clicked
+        sequence:
+          - choose:
+              # Subcaso 1A: Clique duplo rápido -> Alterna todos os relés ZBMINI selecionados
+              - conditions:
+                  - condition: template
+                    value_template: >-
+                      {{ (as_timestamp(trigger.to_state.last_changed) - as_timestamp(trigger.from_state.last_changed)) < (window | float) }}
+                sequence:
+                  - action: switch.toggle
+                    target: !input zbmini_relay
+
+            # Subcaso 1B: Clique simples -> Liga/Desliga todas as lâmpadas imediatamente
+            default:
+              - action: "light.turn_{{ trigger.to_state.state }}"
+                target: !input smart_light
+
+      # CAMINHO 2: Uma lâmpada mudou de estado pelo app/voz -> Aguarda o delay configurado e atualiza o LED
+      - conditions:
+          - condition: trigger
+            id: light_changed
+          - condition: state
+            entity_id: !input tapo_switch
+            state: "off"
+        sequence:
+          - delay:
+              seconds: "{{ led_sync_delay | float }}"
+          - if:
+              - condition: template
+                value_template: "{{ tracked_lights | select('is_state', 'on') | list | count > 0 }}"
+              - condition: state
+                entity_id: !input tapo_switch
+                state: "off"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: !input tapo_switch
+
+  # Sincronização caso todas as lâmpadas sejam apagadas pelo app/voz enquanto o Tapo está ligado
+  - if:
+      - condition: template
+        value_template: >-
+          {{ enable_sync and (tracked_lights | select('is_state', 'on') | list | count == 0) and is_state(tapo_entity, 'on') }}
+    then:
+      - delay:
+          seconds: "{{ led_sync_delay | float }}"
+      - if:
+          - condition: template
+            value_template: "{{ tracked_lights | select('is_state', 'on') | list | count == 0 }}"
+          - condition: state
+            entity_id: !input tapo_switch
+            state: "on"
+        then:
+          - action: switch.turn_off
+            target:
+              entity_id: !input tapo_switch
