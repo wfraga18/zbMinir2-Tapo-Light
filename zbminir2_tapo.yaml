@@ -167,3 +167,4 @@ actions:
           - action: homeassistant.turn_off
             target:
               entity_id: !input tapo_switch
+
