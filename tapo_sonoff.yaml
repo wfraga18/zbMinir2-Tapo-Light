@@ -8,7 +8,6 @@ blueprint:
     switch state/LED synchronized without feedback loops or background overhead.
   domain: automation
   author: WFRAGA
-  source_url: https://githubusercontent.com
   input:
     tapo_switch:
       name: TAPO Switch (Matter / Wi-Fi)
