@@ -73,15 +73,19 @@ blueprint:
 
 mode: restart
 
-variables:
+trigger_variables:
   tapo_entity: !input tapo_switch
-  tracked_lights: !input smart_light
-  relays_list: !input zbmini_relay
+  raw_lights: !input smart_light
+  raw_relays: !input zbmini_relay
   force_relay_mode: !input relay_only_mode
-  window: !input double_click_window
   enable_sync: !input sync_led
-  led_sync_delay: !input sync_delay
+  tracked_lights: "{{ raw_lights if raw_lights is iterable and raw_lights is not string else ([raw_lights] if raw_lights else []) }}"
+  relays_list: "{{ raw_relays if raw_relays is iterable and raw_relays is not string else ([raw_relays] if raw_relays else []) }}"
   is_direct_relay: "{{ force_relay_mode or (tracked_lights | count == 0) }}"
+
+variables:
+  window: !input double_click_window
+  led_sync_delay: !input sync_delay
 
 triggers:
   - id: tapo_clicked
@@ -119,7 +123,7 @@ actions:
                 sequence:
                   - action: "switch.turn_{{ trigger.to_state.state }}"
                     target:
-                      entity_id: !input zbmini_relay
+                      entity_id: "{{ relays_list }}"
 
               # Subcase 1B: Smart Light Mode + Quick double-click -> Toggle all selected SONOFF relays
               - conditions:
@@ -131,7 +135,7 @@ actions:
                 sequence:
                   - action: switch.toggle
                     target:
-                      entity_id: !input zbmini_relay
+                      entity_id: "{{ relays_list }}"
 
               # Subcase 1C: Smart Light Mode + Single click -> Immediately turn on/off all selected smart lights
               - conditions:
@@ -140,7 +144,7 @@ actions:
                 sequence:
                   - action: "light.turn_{{ trigger.to_state.state }}"
                     target:
-                      entity_id: !input smart_light
+                      entity_id: "{{ tracked_lights }}"
 
       # PATH 2: Mismatch detected between Tapo switch and Lights/Relays -> Wait delay and sync Tapo LED
       - conditions:
