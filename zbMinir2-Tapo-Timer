@@ -1,0 +1,131 @@
+blueprint:
+  name: Switch Timer - Tapo S505 + ZBMINI Relay & Exhaust Fan (by WFRAGA)
+  description: >-
+    Created by WFRAGA.
+    Designed for bathrooms or utility rooms with smart lights and an exhaust fan wired to a ZBMINI relay.
+    Turning ON cancels any active timer, powers ON the ZBMINI relay, and turns ON the smart light(s).
+    Turning OFF immediately turns OFF the smart light(s) and starts an independent timer (10s to 30m)
+    to shut OFF the ZBMINI relay (exhaust fan) automatically.
+  domain: automation
+  author: WFRAGA
+  source_url: https://githubusercontent.com
+  input:
+    tapo_switch:
+      name: Tapo Switch (Matter / Wi-Fi)
+      description: Select your Tapo S505 entity (exposed as light or switch in Matter/TP-Link)
+      selector:
+        entity:
+          filter:
+            - domain:
+                - switch
+                - light
+    smart_light:
+      name: Smart Light(s)
+      description: Select one or more smart lights (or an area/device) to turn ON/OFF immediately
+      selector:
+        target:
+          entity:
+            - domain: light
+    zbmini_relay:
+      name: Sonoff ZBMINI Relay(s) (Exhaust Fan & Power)
+      description: Select one or more ZBMINI relay channels powering the exhaust fan and circuit
+      selector:
+        target:
+          entity:
+            - domain: switch
+    fan_timer:
+      name: Independent Timer Helper
+      description: Select a Timer helper created in Settings > Devices & Services > Helpers (one per room)
+      selector:
+        entity:
+          filter:
+            - domain: timer
+    fan_run_seconds:
+      name: Relay / Exhaust Fan Run Time After Light Off (seconds)
+      description: Time in seconds the ZBMINI relay stays ON after turning off the lights (10s to 1800s / 30 min, default 300s)
+      default: 300
+      selector:
+        number:
+          min: 10
+          max: 1800
+          step: 10
+          mode: slider
+          unit_of_measurement: seconds
+    light_on_delay:
+      name: Power-Up Delay Before Light Command (milliseconds)
+      description: Brief wait after turning on ZBMINI so smart bulbs boot up before receiving the ON command (default 400ms)
+      default: 400
+      selector:
+        number:
+          min: 0
+          max: 3000
+          step: 100
+          mode: slider
+          unit_of_measurement: ms
+
+mode: restart
+
+variables:
+  run_seconds: !input fan_run_seconds
+  boot_delay: !input light_on_delay
+
+triggers:
+  - id: tapo_on
+    trigger: state
+    entity_id: !input tapo_switch
+    from: "off"
+    to: "on"
+  - id: tapo_off
+    trigger: state
+    entity_id: !input tapo_switch
+    from: "on"
+    to: "off"
+  - id: timer_done
+    trigger: state
+    entity_id: !input fan_timer
+    from: "active"
+    to: "idle"
+
+conditions: []
+
+actions:
+  - choose:
+      # CASE 1: Switch turned ON -> Cancel active timer, power ON ZBMINI relay, and turn ON smart lights
+      - conditions:
+          - condition: trigger
+            id: tapo_on
+        sequence:
+          - action: timer.cancel
+            target:
+              entity_id: !input fan_timer
+          - action: switch.turn_on
+            target: !input zbmini_relay
+          - if:
+              - condition: template
+                value_template: "{{ (boot_delay | int) > 0 }}"
+            then:
+              - delay:
+                  milliseconds: "{{ boot_delay | int }}"
+          - action: light.turn_on
+            target: !input smart_light
+
+      # CASE 2: Switch turned OFF -> Immediately turn OFF smart lights and start independent timer
+      - conditions:
+          - condition: trigger
+            id: tapo_off
+        sequence:
+          - action: light.turn_off
+            target: !input smart_light
+          - action: timer.start
+            target:
+              entity_id: !input fan_timer
+            data:
+              duration: "{{ run_seconds | int }}"
+
+      # CASE 3: Independent timer finished -> Turn OFF ZBMINI relay (exhaust fan)
+      - conditions:
+          - condition: trigger
+            id: timer_done
+        sequence:
+          - action: switch.turn_off
+            target: !input zbmini_relay
