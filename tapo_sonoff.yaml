@@ -1,17 +1,18 @@
 blueprint:
-  name: Decoupled Tapo S505 + ZBMINI Relay (Multi-Light, Multi-Relay & LED Sync)
+  name: TAPO SONOFF
   description: >-
     Created by WFRAGA.
-    Controls smart light(s) on 1st click and toggles ZBMINI relay(s) on double-click—or acts as a
-    direct virtual switch for ZBMINI relay(s) when no smart lights are selected. Keeps switch state/LED
-    synchronized without feedback loops or background overhead.
+    Universal decoupled controller for TAPO switches (Matter / Wi-Fi) and SONOFF relays (Zigbee).
+    Controls smart light(s) on 1st click and toggles SONOFF relay(s) on double-click—or acts as a
+    direct virtual switch for SONOFF relay(s) when no smart lights are selected. Keeps the TAPO
+    switch state/LED synchronized without feedback loops or background overhead.
   domain: automation
   author: WFRAGA
   source_url: https://githubusercontent.com
   input:
     tapo_switch:
-      name: Tapo Switch (Matter / Wi-Fi)
-      description: Select your Tapo S505 entity (exposed as light or switch in Matter/TP-Link)
+      name: TAPO Switch (Matter / Wi-Fi)
+      description: Select your TAPO switch entity (exposed as light or switch in Matter/TP-Link)
       selector:
         entity:
           filter:
@@ -28,8 +29,8 @@ blueprint:
           filter:
             - domain: light
     zbmini_relay:
-      name: Sonoff ZBMINI Relay(s) (Optional)
-      description: Select one or more ZBMINI relay channels (toggled on double-click, or on 1st click in Direct Relay Mode)
+      name: SONOFF Relay(s) (Optional)
+      description: Select one or more SONOFF relay channels (toggled on double-click, or on 1st click in Direct Relay Mode)
       default: []
       selector:
         entity:
@@ -37,14 +38,14 @@ blueprint:
           filter:
             - domain: switch
     relay_only_mode:
-      name: Direct Relay Mode (Control ZBMINI directly on 1st click)
-      description: Automatically active if no Smart Lights are selected, or force ON to control ZBMINI relays directly on single click
+      name: Direct Relay Mode (Control SONOFF directly on 1st click)
+      description: Automatically active if no Smart Lights are selected, or force ON to control SONOFF relays directly on single click
       default: false
       selector:
         boolean: {}
     double_click_window:
       name: Double-Click Max Window (seconds)
-      description: Maximum time interval between two physical clicks to trigger ZBMINI relay(s) when using Smart Lights (default 1.2s)
+      description: Maximum time interval between two physical clicks to trigger SONOFF relay(s) when using Smart Lights (default 1.2s)
       default: 1.2
       selector:
         number:
@@ -54,14 +55,14 @@ blueprint:
           mode: slider
           unit_of_measurement: seconds
     sync_led:
-      name: Sync Tapo Switch LED
-      description: Updates the Tapo switch state/LED when lights (or ZBMINI relays in Direct Mode) are controlled via app or voice
+      name: Sync TAPO Switch LED
+      description: Updates the TAPO switch state/LED when lights (or SONOFF relays in Direct Mode) are controlled via app or voice
       default: true
       selector:
         boolean: {}
     sync_delay:
       name: LED Sync Delay (seconds)
-      description: Wait time before syncing the Tapo LED to prevent conflicts with double-clicks (0.3s to 5.0s, default 1.5s)
+      description: Wait time before syncing the TAPO LED to prevent conflicts with double-clicks (0.3s to 5.0s, default 1.5s)
       default: 1.5
       selector:
         number:
@@ -109,7 +110,7 @@ conditions: []
 
 actions:
   - choose:
-      # PATH 1: Physical click came from the Tapo switch (ignores self-triggered LED sync updates)
+      # PATH 1: Physical click came from the TAPO switch (ignores self-triggered LED sync updates)
       - conditions:
           - condition: trigger
             id: tapo_clicked
@@ -117,7 +118,7 @@ actions:
             value_template: "{{ trigger.to_state.context.parent_id is none }}"
         sequence:
           - choose:
-              # Subcase 1A: Direct Relay Mode (No smart lights selected OR switch forced ON) -> Control ZBMINI directly
+              # Subcase 1A: Direct Relay Mode (No smart lights selected OR switch forced ON) -> Control SONOFF directly
               - conditions:
                   - condition: template
                     value_template: "{{ is_direct_relay and (relays_list | count > 0) }}"
@@ -126,7 +127,7 @@ actions:
                     target:
                       entity_id: !input zbmini_relay
 
-              # Subcase 1B: Smart Light Mode + Quick double-click -> Toggle all selected ZBMINI relays
+              # Subcase 1B: Smart Light Mode + Quick double-click -> Toggle all selected SONOFF relays
               - conditions:
                   - condition: template
                     value_template: >-
@@ -147,7 +148,7 @@ actions:
                     target:
                       entity_id: !input smart_light
 
-      # PATH 2: External state change on Lights (in Light Mode) or Relays (in Direct Relay Mode) -> Sync Tapo LED
+      # PATH 2: External state change on Lights (in Light Mode) or SONOFF Relays (in Direct Relay Mode) -> Sync TAPO LED
       - conditions:
           - condition: trigger
             id: external_changed
