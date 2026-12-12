@@ -5,7 +5,7 @@ blueprint:
     Universal decoupled controller for TAPO switches (Matter / Wi-Fi) and SONOFF relays (Zigbee).
     Controls smart light(s) on 1st click and toggles SONOFF relay(s) on double-click—or acts as a
     direct virtual switch for SONOFF relay(s) when no smart lights are selected. Keeps the TAPO
-    switch state/LED synchronized without feedback loops or background overhead.
+    switch state/LED synchronized without feedback loops or empty-entity errors.
   domain: automation
   author: WFRAGA
   input:
@@ -93,17 +93,12 @@ triggers:
     to:
       - "on"
       - "off"
-  - id: external_changed
-    trigger: state
-    entity_id:
-      - !input smart_light
-      - !input zbmini_relay
-    from:
-      - "on"
-      - "off"
-    to:
-      - "on"
-      - "off"
+  - id: sync_needed
+    trigger: template
+    value_template: >-
+      {% set target_list = relays_list if is_direct_relay else tracked_lights %}
+      {% set any_on = (target_list | select('is_state', 'on') | list | count) > 0 %}
+      {{ enable_sync and (target_list | count > 0) and (any_on != is_state(tapo_entity, 'on')) }}
 
 conditions: []
 
@@ -147,22 +142,16 @@ actions:
                     target:
                       entity_id: !input smart_light
 
-      # PATH 2: External state change on Lights (in Light Mode) or SONOFF Relays (in Direct Relay Mode) -> Sync TAPO LED
+      # PATH 2: Mismatch detected between Tapo switch and Lights/Relays -> Wait delay and sync Tapo LED
       - conditions:
           - condition: trigger
-            id: external_changed
-          - condition: template
-            value_template: >-
-              {{ enable_sync and (
-                   (is_direct_relay and trigger.entity_id in relays_list)
-                   or ((not is_direct_relay) and trigger.entity_id in tracked_lights)
-                 ) }}
+            id: sync_needed
         sequence:
           - delay:
               seconds: "{{ led_sync_delay | float }}"
           - variables:
               target_list: "{{ relays_list if is_direct_relay else tracked_lights }}"
-              any_on: "{{ target_list | select('is_state', 'on') | list | count > 0 }}"
+              any_on: "{{ (target_list | select('is_state', 'on') | list | count) > 0 }}"
               tapo_is_on: "{{ is_state(tapo_entity, 'on') }}"
           - choose:
               - conditions:
