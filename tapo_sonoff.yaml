@@ -1,0 +1,181 @@
+blueprint:
+  name: Decoupled Tapo S505 + ZBMINI Relay (Multi-Light, Multi-Relay & LED Sync)
+  description: >-
+    Created by WFRAGA.
+    Controls smart light(s) on 1st click and toggles ZBMINI relay(s) on double-click—or acts as a
+    direct virtual switch for ZBMINI relay(s) when no smart lights are selected. Keeps switch state/LED
+    synchronized without feedback loops or background overhead.
+  domain: automation
+  author: WFRAGA
+  source_url: https://githubusercontent.com
+  input:
+    tapo_switch:
+      name: Tapo Switch (Matter / Wi-Fi)
+      description: Select your Tapo S505 entity (exposed as light or switch in Matter/TP-Link)
+      selector:
+        entity:
+          filter:
+            - domain:
+                - switch
+                - light
+    smart_light:
+      name: Smart Light(s) (Optional)
+      description: Select one or more smart lights to toggle on a single click (leave empty for Direct Relay Mode)
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: light
+    zbmini_relay:
+      name: Sonoff ZBMINI Relay(s) (Optional)
+      description: Select one or more ZBMINI relay channels (toggled on double-click, or on 1st click in Direct Relay Mode)
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: switch
+    relay_only_mode:
+      name: Direct Relay Mode (Control ZBMINI directly on 1st click)
+      description: Automatically active if no Smart Lights are selected, or force ON to control ZBMINI relays directly on single click
+      default: false
+      selector:
+        boolean: {}
+    double_click_window:
+      name: Double-Click Max Window (seconds)
+      description: Maximum time interval between two physical clicks to trigger ZBMINI relay(s) when using Smart Lights (default 1.2s)
+      default: 1.2
+      selector:
+        number:
+          min: 0.4
+          max: 3.0
+          step: 0.1
+          mode: slider
+          unit_of_measurement: seconds
+    sync_led:
+      name: Sync Tapo Switch LED
+      description: Updates the Tapo switch state/LED when lights (or ZBMINI relays in Direct Mode) are controlled via app or voice
+      default: true
+      selector:
+        boolean: {}
+    sync_delay:
+      name: LED Sync Delay (seconds)
+      description: Wait time before syncing the Tapo LED to prevent conflicts with double-clicks (0.3s to 5.0s, default 1.5s)
+      default: 1.5
+      selector:
+        number:
+          min: 0.3
+          max: 5.0
+          step: 0.1
+          mode: slider
+          unit_of_measurement: seconds
+
+mode: restart
+
+variables:
+  tapo_entity: !input tapo_switch
+  tracked_lights: !input smart_light
+  relays_list: !input zbmini_relay
+  force_relay_mode: !input relay_only_mode
+  window: !input double_click_window
+  enable_sync: !input sync_led
+  led_sync_delay: !input sync_delay
+  is_direct_relay: "{{ force_relay_mode or (tracked_lights | count == 0) }}"
+
+triggers:
+  - id: tapo_clicked
+    trigger: state
+    entity_id: !input tapo_switch
+    from:
+      - "on"
+      - "off"
+    to:
+      - "on"
+      - "off"
+  - id: external_changed
+    trigger: state
+    entity_id:
+      - !input smart_light
+      - !input zbmini_relay
+    from:
+      - "on"
+      - "off"
+    to:
+      - "on"
+      - "off"
+
+conditions: []
+
+actions:
+  - choose:
+      # PATH 1: Physical click came from the Tapo switch (ignores self-triggered LED sync updates)
+      - conditions:
+          - condition: trigger
+            id: tapo_clicked
+          - condition: template
+            value_template: "{{ trigger.to_state.context.parent_id is none }}"
+        sequence:
+          - choose:
+              # Subcase 1A: Direct Relay Mode (No smart lights selected OR switch forced ON) -> Control ZBMINI directly
+              - conditions:
+                  - condition: template
+                    value_template: "{{ is_direct_relay and (relays_list | count > 0) }}"
+                sequence:
+                  - action: "switch.turn_{{ trigger.to_state.state }}"
+                    target:
+                      entity_id: !input zbmini_relay
+
+              # Subcase 1B: Smart Light Mode + Quick double-click -> Toggle all selected ZBMINI relays
+              - conditions:
+                  - condition: template
+                    value_template: >-
+                      {{ (not is_direct_relay)
+                         and (relays_list | count > 0)
+                         and ((as_timestamp(trigger.to_state.last_changed) - as_timestamp(trigger.from_state.last_changed)) < (window | float)) }}
+                sequence:
+                  - action: switch.toggle
+                    target:
+                      entity_id: !input zbmini_relay
+
+              # Subcase 1C: Smart Light Mode + Single click -> Immediately turn on/off all selected smart lights
+              - conditions:
+                  - condition: template
+                    value_template: "{{ (not is_direct_relay) and (tracked_lights | count > 0) }}"
+                sequence:
+                  - action: "light.turn_{{ trigger.to_state.state }}"
+                    target:
+                      entity_id: !input smart_light
+
+      # PATH 2: External state change on Lights (in Light Mode) or Relays (in Direct Relay Mode) -> Sync Tapo LED
+      - conditions:
+          - condition: trigger
+            id: external_changed
+          - condition: template
+            value_template: >-
+              {{ enable_sync and (
+                   (is_direct_relay and trigger.entity_id in relays_list)
+                   or ((not is_direct_relay) and trigger.entity_id in tracked_lights)
+                 ) }}
+        sequence:
+          - delay:
+              seconds: "{{ led_sync_delay | float }}"
+          - variables:
+              target_list: "{{ relays_list if is_direct_relay else tracked_lights }}"
+              any_on: "{{ target_list | select('is_state', 'on') | list | count > 0 }}"
+              tapo_is_on: "{{ is_state(tapo_entity, 'on') }}"
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ any_on and not tapo_is_on }}"
+                sequence:
+                  - action: homeassistant.turn_on
+                    target:
+                      entity_id: !input tapo_switch
+              - conditions:
+                  - condition: template
+                    value_template: "{{ not any_on and tapo_is_on }}"
+                sequence:
+                  - action: homeassistant.turn_off
+                    target:
+                      entity_id: !input tapo_switch
