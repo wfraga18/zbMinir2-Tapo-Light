@@ -56,6 +56,7 @@ blueprint:
       description: >
         Optional. Select your GoodDays 'next holiday' sensor (e.g.,
         sensor.good_days_next_holiday).
+      default: ""
       selector:
         entity:
           domain:
@@ -67,6 +68,7 @@ blueprint:
         Optional. Only select a sensor if it reports an active Shabbat/Melacha
         state (on/true). Leave unselected if using 'next shabt'—Friday Night
         through Saturday before Night time will be used automatically.
+      default: ""
       selector:
         entity:
           domain:
@@ -322,24 +324,24 @@ variables:
   selected_background: >
     {% set now_ts = now() %}
     {% set today_date = now_ts.date() %}
-    {% set cur_time = now_ts.strftime('%H:%M:%S') %}
+    {% set cur_t = now_ts.time() %}
     {% set weekday = now_ts.isoweekday() %}
 
     {% set m_raw = (t_morning | default('06:30:00', true)) | string %}
     {% set d_raw = (t_midday | default('12:30:00', true)) | string %}
     {% set n_raw = (t_night | default('18:30:00', true)) | string %}
 
-    {% set m_dt = as_datetime(now_ts.strftime('%Y-%m-%d') ~ ' ' ~ m_raw) %}
-    {% set d_dt = as_datetime(now_ts.strftime('%Y-%m-%d') ~ ' ' ~ d_raw) %}
-    {% set n_dt = as_datetime(now_ts.strftime('%Y-%m-%d') ~ ' ' ~ n_raw) %}
+    {% set m_dt = strptime(m_raw[:8], '%H:%M:%S') %}
+    {% set d_dt = strptime(d_raw[:8], '%H:%M:%S') %}
+    {% set n_dt = strptime(n_raw[:8], '%H:%M:%S') %}
 
-    {% set m_str = m_dt.strftime('%H:%M:%S') if m_dt else '06:30:00' %}
-    {% set d_str = d_dt.strftime('%H:%M:%S') if d_dt else '12:30:00' %}
-    {% set n_str = n_dt.strftime('%H:%M:%S') if n_dt else '18:30:00' %}
+    {% set m_t = m_dt.time() if m_dt else strptime('06:30:00', '%H:%M:%S').time() %}
+    {% set d_t = d_dt.time() if d_dt else strptime('12:30:00', '%H:%M:%S').time() %}
+    {% set n_t = n_dt.time() if n_dt else strptime('18:30:00', '%H:%M:%S').time() %}
 
-    {% if cur_time >= m_str and cur_time < d_str %}
+    {% if cur_t >= m_t and cur_t < d_t %}
       {% set slot = 'morning' %}
-    {% elif cur_time >= d_str and cur_time < n_str %}
+    {% elif cur_t >= d_t and cur_t < n_t %}
       {% set slot = 'midday' %}
     {% else %}
       {% set slot = 'night' %}
@@ -455,6 +457,12 @@ trigger:
   - platform: homeassistant
     event: start
     id: ha_start
+  - platform: state
+    entity_id: !input gooddays_holiday_sensor
+    id: holiday_sensor_change
+  - platform: state
+    entity_id: !input gooddays_shabbat_sensor
+    id: shabbat_sensor_change
 
 condition: []
 
