@@ -66,8 +66,9 @@ blueprint:
       name: GoodDays Shabbat / Active Melacha Sensor (Optional)
       description: >
         Optional. Only select a sensor if it reports an active Shabbat/Melacha
-        state (on/true). Leave unselected if using 'next shabt'—Friday Night
-        through Saturday before Night time will be used automatically.
+        state (on/true/shabbat). Leave blank if using a 'next...' date/time
+        sensor—Friday Night through Saturday before Night time will be used
+        automatically.
       default: ""
       selector:
         entity:
@@ -460,9 +461,6 @@ trigger:
   - platform: state
     entity_id: !input gooddays_holiday_sensor
     id: holiday_sensor_change
-  - platform: state
-    entity_id: !input gooddays_shabbat_sensor
-    id: shabbat_sensor_change
 
 condition: []
 
