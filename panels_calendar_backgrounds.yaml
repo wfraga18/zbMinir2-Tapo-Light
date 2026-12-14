@@ -4,7 +4,6 @@
 # Description: Automatically updates backgrounds across any number of NSPanel Pro
 #              displays 3 times a day (Morning, Midday, Night), with custom
 #              Friday schedules, Shabbat, and Jewish Holidays via GoodDays.
-#              All inputs are optional and safely guarded against empty values.
 # ==============================================================================
 
 blueprint:
@@ -22,7 +21,7 @@ blueprint:
       name: NSPanel Pro Background Entities (Optional)
       description: >
         Optional. Select input_text or text entities that hold the background
-        URL/path for your NSPanel Pro screens. Leave empty to select later.
+        URL/path for your NSPanel Pro screens.
       default: []
       selector:
         entity:
@@ -36,8 +35,7 @@ blueprint:
       name: GoodDays Holiday / Yom Tov Sensor (Optional)
       description: >
         Optional. Select the GoodDays sensor that outputs the current Jewish
-        holiday name (e.g., sensor.gooddays_holiday). Leave empty if unused.
-      default: ""
+        holiday name (e.g., sensor.gooddays_holiday).
       selector:
         entity:
           domain:
@@ -47,9 +45,8 @@ blueprint:
       name: GoodDays Shabbat / Melacha Sensor (Optional)
       description: >
         Optional. Select the GoodDays binary_sensor or sensor indicating
-        Shabbat/Yom Tov status. If left empty, Friday Night through Saturday
+        Shabbat/Yom Tov status. If unselected, Friday Night through Saturday
         before Night time is used automatically.
-      default: ""
       selector:
         entity:
           domain:
@@ -209,9 +206,13 @@ variables:
     {% set cur_time = now_ts.strftime('%H:%M:%S') %}
     {% set weekday = now_ts.isoweekday() %}
 
-    {% set m_dt = as_datetime(now_ts.strftime('%Y-%m-%d') ~ ' ' ~ (t_morning | string)) %}
-    {% set d_dt = as_datetime(now_ts.strftime('%Y-%m-%d') ~ ' ' ~ (t_midday | string)) %}
-    {% set n_dt = as_datetime(now_ts.strftime('%Y-%m-%d') ~ ' ' ~ (t_night | string)) %}
+    {% set m_raw = (t_morning | default('06:30:00', true)) | string %}
+    {% set d_raw = (t_midday | default('12:30:00', true)) | string %}
+    {% set n_raw = (t_night | default('18:30:00', true)) | string %}
+
+    {% set m_dt = as_datetime(now_ts.strftime('%Y-%m-%d') ~ ' ' ~ m_raw) %}
+    {% set d_dt = as_datetime(now_ts.strftime('%Y-%m-%d') ~ ' ' ~ d_raw) %}
+    {% set n_dt = as_datetime(now_ts.strftime('%Y-%m-%d') ~ ' ' ~ n_raw) %}
 
     {% set m_str = m_dt.strftime('%H:%M:%S') if m_dt else '06:30:00' %}
     {% set d_str = d_dt.strftime('%H:%M:%S') if d_dt else '12:30:00' %}
@@ -225,12 +226,12 @@ variables:
       {% set slot = 'night' %}
     {% endif %}
 
-    {% set h_id = (holiday_sensor | string) | trim %}
+    {% set h_id = (holiday_sensor | default('', true)) | string | trim %}
     {% set raw_holiday = (states(h_id) | string | lower | trim) if h_id | length > 0 else '' %}
     {% set invalid_states = ['unknown', 'unavailable', 'none', '', 'false', 'off', 'no holiday', 'regular'] %}
     {% set has_holiday = raw_holiday not in invalid_states %}
 
-    {% set s_id = (shabbat_sensor | string) | trim %}
+    {% set s_id = (shabbat_sensor | default('', true)) | string | trim %}
     {% if s_id | length > 0 %}
       {% set shab_state = states(s_id) | string | lower | trim %}
       {% set is_shabbat = shab_state in ['on', 'true', 'yes', 'shabbat', 'yom_tov'] %}
@@ -286,9 +287,6 @@ trigger:
   - platform: time
     at: !input night_start
     id: time_night
-  - platform: state
-    entity_id: !input gooddays_holiday_sensor
-    id: holiday_change
   - platform: homeassistant
     event: start
     id: ha_start
@@ -298,13 +296,14 @@ condition: []
 action:
   - variables:
       clean_bg: "{{ (selected_background | string) | trim }}"
+      raw_panels: "{{ panels_list | default([], true) }}"
       normalized_panels: >
-        {% if panels_list is string %}
-          {% set p = panels_list | trim %}
+        {% if raw_panels is string %}
+          {% set p = raw_panels | trim %}
           {{ [p] if p | length > 0 else [] }}
-        {% elif panels_list is iterable %}
+        {% elif raw_panels is iterable %}
           {% set ns = namespace(items=[]) %}
-          {% for item in panels_list %}
+          {% for item in raw_panels %}
             {% set s = (item | string) | trim %}
             {% if s | length > 0 %}
               {% set ns.items = ns.items + [s] %}
