@@ -2,45 +2,42 @@
 # Blueprint: NSPanel Pro - Dynamic Background (Daily, Friday, Shabbat & Yom Tov)
 # Author: WFRAGA
 # Description: Updates backgrounds for NSPanel Pro displays via Browser Mod
-#              (using browser_id list) and/or optional input_text helpers,
-#              3 times a day (Morning, Midday, Night), plus Friday, Shabbat,
-#              and Jewish Holidays (Yom Tov) from GoodDays.
+#              (using browser_id list) and/or any selected entity, 3 times a day
+#              (Morning, Midday, Night), plus Friday, Shabbat, and Jewish
+#              Holidays (Yom Tov) from GoodDays.
 # ==============================================================================
 
 blueprint:
   name: NSPanel Pro - Dynamic Background (Browser Mod by WFRAGA)
   description: >
     Created by WFRAGA. Targets NSPanel Pro displays registered in Browser Mod
-    by Browser ID (add as many as you want, one per line) and/or optional
-    input_text helpers. Runs 3 times a day (Morning, Midday, Night) with
-    custom Friday, Shabbat, and GoodDays Yom Tov backgrounds. All fields are
-    optional with safe fallbacks.
+    by Browser ID (add as many as you want, one per line) and/or any selected
+    entities. Runs 3 times a day (Morning, Midday, Night) with custom Friday,
+    Shabbat, and GoodDays Yom Tov backgrounds. All fields are optional with
+    safe fallbacks.
   domain: automation
 
   input:
-    # 1. BROWSER_MOD TARGETS (UNLIMITED BROWSER IDs, ONE PER LINE)
-    browser_mod_ids:
-      name: Browser Mod Browser IDs (Optional)
+    # 1. TARGET PANELS (UNRESTRICTED ENTITY LIST + BROWSER_MOD IDs)
+    target_entities:
+      name: Target Entities (Any Entity)
       description: >
-        Optional. Enter one Browser Mod browser_id per line (or comma-separated)
-        for each NSPanel Pro. Leave empty if using only input_text helpers.
-      default: ""
-      selector:
-        text:
-          multiline: true
-
-    optional_helper_entities:
-      name: Optional Background Text Helpers (Optional)
-      description: >
-        Optional. Select input_text or text entities if your dashboard reads
-        the active background path from a helper entity.
+        Optional. Select any entities associated with your NSPanel Pro screens
+        (input_text, text, browser_mod entities, etc.).
       default: []
       selector:
         entity:
           multiple: true
-          domain:
-            - input_text
-            - text
+
+    browser_mod_ids:
+      name: Browser Mod Browser IDs (Optional)
+      description: >
+        Optional. Enter one Browser Mod browser_id per line (or comma-separated)
+        for each NSPanel Pro.
+      default: ""
+      selector:
+        text:
+          multiline: true
 
     refresh_browsers:
       name: Refresh Browser Mod Panels on Change (Optional)
@@ -198,7 +195,7 @@ max_exceeded: silent
 
 variables:
   raw_bmods: !input browser_mod_ids
-  panels_list: !input optional_helper_entities
+  panels_list: !input target_entities
   do_refresh: !input refresh_browsers
   holiday_sensor: !input gooddays_holiday_sensor
   shabbat_sensor: !input gooddays_shabbat_sensor
@@ -353,7 +350,7 @@ action:
         - if:
             - condition: template
               value_template: >
-                {{ clean_bg | length > 0 and states(repeat.item) != clean_bg }}
+                {{ clean_bg | length > 0 and repeat.item.startswith('input_text.') and states(repeat.item) != clean_bg }}
           then:
             - service: input_text.set_value
               target:
