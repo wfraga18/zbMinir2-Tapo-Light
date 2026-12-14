@@ -4,26 +4,26 @@
 # Description: Automatically updates backgrounds across any number of NSPanel Pro
 #              displays 3 times a day (Morning, Midday, Night), with custom
 #              Friday schedules, Shabbat, and Jewish Holidays via GoodDays.
+#              All inputs are optional and safely guarded against empty values.
 # ==============================================================================
 
 blueprint:
   name: NSPanel Pro - Dynamic Background (by WFRAGA)
   description: >
-    Created by WFRAGA. Automatically changes the background of any number of 
-    NSPanel Pro displays 3 times a day (Morning, Midday, Night), with dedicated 
-    schedules for Fridays, Shabbat, and Jewish Holidays (Yom Tov) synced from 
-    the GoodDays integration.
+    Created by WFRAGA. Automatically changes the background of any number of
+    NSPanel Pro displays 3 times a day (Morning, Midday, Night), with dedicated
+    schedules for Fridays, Shabbat, and Jewish Holidays (Yom Tov) synced from
+    the GoodDays integration. Every field is optional with safe fallbacks.
   domain: automation
 
   input:
-    # =========================================================================
-    # 1. TARGET PANELS (SELECT AS MANY AS YOU WANT)
-    # =========================================================================
+    # 1. TARGET PANELS (OPTIONAL - SELECT 0, 1, OR AS MANY AS YOU WANT)
     target_panels:
-      name: NSPanel Pro Background Entities
+      name: NSPanel Pro Background Entities (Optional)
       description: >
-        Select all input_text or text entities that hold the background URL/path 
-        for your NSPanel Pro screens. Add as many panels as you want.
+        Optional. Select input_text or text entities that hold the background
+        URL/path for your NSPanel Pro screens. Leave empty to select later.
+      default: []
       selector:
         entity:
           multiple: true
@@ -31,14 +31,13 @@ blueprint:
             - input_text
             - text
 
-    # =========================================================================
-    # 2. GOODDAYS INTEGRATION SENSORS
-    # =========================================================================
+    # 2. GOODDAYS INTEGRATION SENSORS (OPTIONAL)
     gooddays_holiday_sensor:
-      name: GoodDays Holiday / Yom Tov Sensor
+      name: GoodDays Holiday / Yom Tov Sensor (Optional)
       description: >
-        Select the GoodDays sensor that outputs the current Jewish holiday name 
-        (e.g., sensor.gooddays_holiday).
+        Optional. Select the GoodDays sensor that outputs the current Jewish
+        holiday name (e.g., sensor.gooddays_holiday). Leave empty if unused.
+      default: ""
       selector:
         entity:
           domain:
@@ -47,9 +46,9 @@ blueprint:
     gooddays_shabbat_sensor:
       name: GoodDays Shabbat / Melacha Sensor (Optional)
       description: >
-        Select the GoodDays binary_sensor or sensor indicating Shabbat/Yom Tov 
-        status (e.g., binary_sensor.gooddays_shabbat). If left empty, Friday Night 
-        through Saturday before Night time will be used automatically.
+        Optional. Select the GoodDays binary_sensor or sensor indicating
+        Shabbat/Yom Tov status. If left empty, Friday Night through Saturday
+        before Night time is used automatically.
       default: ""
       selector:
         entity:
@@ -57,67 +56,274 @@ blueprint:
             - binary_sensor
             - sensor
 
-    # =========================================================================
-    # 3. TIME WINDOWS (START TIMES)
-    # =========================================================================
+    # 3. TIME WINDOWS (OPTIONAL - DEFAULTS APPLIED IF UNCHANGED)
     morning_start:
-      name: Morning Start Time
-      description: Time when the Morning background activates (stays until Midday).
+      name: Morning Start Time (Optional)
+      description: Time when Morning background starts (default 06:30:00).
       default: "06:30:00"
       selector:
         time: {}
 
     midday_start:
-      name: Midday Start Time
-      description: Time when the Midday background activates (stays until Night).
+      name: Midday Start Time (Optional)
+      description: Time when Midday background starts (default 12:30:00).
       default: "12:30:00"
       selector:
         time: {}
 
     night_start:
-      name: Night Start Time
-      description: Time when the Night background activates (stays until Morning).
+      name: Night Start Time (Optional)
+      description: Time when Night background starts (default 18:30:00).
       default: "18:30:00"
       selector:
         time: {}
 
-    # =========================================================================
-    # 4. REGULAR DAYS BACKGROUNDS (SUN - THU, & SAT NIGHT)
-    # =========================================================================
+    # 4. REGULAR DAYS BACKGROUNDS (OPTIONAL)
     bg_regular_morning:
-      name: Regular Day - Morning Background URL/Path
+      name: Regular Day - Morning Background URL/Path (Optional)
       default: "/local/backgrounds/regular_morning.jpg"
       selector:
         text: {}
 
     bg_regular_midday:
-      name: Regular Day - Midday Background URL/Path
+      name: Regular Day - Midday Background URL/Path (Optional)
       default: "/local/backgrounds/regular_midday.jpg"
       selector:
         text: {}
 
     bg_regular_night:
-      name: Regular Day - Night Background URL/Path
+      name: Regular Day - Night Background URL/Path (Optional)
       default: "/local/backgrounds/regular_night.jpg"
       selector:
         text: {}
 
-    # =========================================================================
-    # 5. FRIDAY BACKGROUNDS (3 DISTINCT SLOTS)
-    # =========================================================================
+    # 5. FRIDAY BACKGROUNDS (OPTIONAL - 3 DISTINCT SLOTS)
     bg_friday_morning:
-      name: Friday - Morning Background URL/Path
+      name: Friday - Morning Background URL/Path (Optional)
       default: "/local/backgrounds/friday_morning.jpg"
       selector:
         text: {}
 
     bg_friday_midday:
-      name: Friday - Midday Background URL/Path
+      name: Friday - Midday Background URL/Path (Optional)
       default: "/local/backgrounds/friday_midday.jpg"
       selector:
         text: {}
 
     bg_friday_night:
-      name: Friday - Night Background URL/Path (Erev Shabbat)
-      description: Used on Friday night if Shabbat override is not active yet.
-      default: "/local/backgrounds/friday_
+      name: Friday - Night Background URL/Path (Optional)
+      description: Optional. Used on Friday night if Shabbat override is not active.
+      default: "/local/backgrounds/friday_night.jpg"
+      selector:
+        text: {}
+
+    # 6. SHABBAT BACKGROUND (OPTIONAL)
+    bg_shabbat:
+      name: Shabbat Background URL/Path (Optional)
+      description: Optional. Active during Shabbat when not overridden by Yom Tov.
+      default: "/local/backgrounds/shabbat.jpg"
+      selector:
+        text: {}
+
+    # 7. YOM TOV / JEWISH HOLIDAY BACKGROUNDS (OPTIONAL)
+    bg_rosh_hashanah:
+      name: Yom Tov - Rosh Hashanah Background (Optional)
+      default: "/local/backgrounds/rosh_hashanah.jpg"
+      selector:
+        text: {}
+
+    bg_yom_kippur:
+      name: Yom Tov - Yom Kippur Background (Optional)
+      default: "/local/backgrounds/yom_kippur.jpg"
+      selector:
+        text: {}
+
+    bg_sukkot:
+      name: Yom Tov - Sukkot / Simchat Torah Background (Optional)
+      default: "/local/backgrounds/sukkot.jpg"
+      selector:
+        text: {}
+
+    bg_chanukah:
+      name: Jewish Holiday - Chanukah Background (Optional)
+      default: "/local/backgrounds/chanukah.jpg"
+      selector:
+        text: {}
+
+    bg_purim:
+      name: Jewish Holiday - Purim Background (Optional)
+      default: "/local/backgrounds/purim.jpg"
+      selector:
+        text: {}
+
+    bg_pesach:
+      name: Yom Tov - Pesach (Passover) Background (Optional)
+      default: "/local/backgrounds/pesach.jpg"
+      selector:
+        text: {}
+
+    bg_shavuot:
+      name: Yom Tov - Shavuot Background (Optional)
+      default: "/local/backgrounds/shavuot.jpg"
+      selector:
+        text: {}
+
+    bg_yomtov_default:
+      name: Yom Tov - Generic / Other Jewish Holiday Background (Optional)
+      description: Optional fallback if GoodDays reports another Jewish holiday.
+      default: "/local/backgrounds/yomtov_default.jpg"
+      selector:
+        text: {}
+
+mode: restart
+max_exceeded: silent
+
+variables:
+  panels_list: !input target_panels
+  holiday_sensor: !input gooddays_holiday_sensor
+  shabbat_sensor: !input gooddays_shabbat_sensor
+  t_morning: !input morning_start
+  t_midday: !input midday_start
+  t_night: !input night_start
+
+  img_reg_m: !input bg_regular_morning
+  img_reg_d: !input bg_regular_midday
+  img_reg_n: !input bg_regular_night
+
+  img_fri_m: !input bg_friday_morning
+  img_fri_d: !input bg_friday_midday
+  img_fri_n: !input bg_friday_night
+
+  img_shabbat: !input bg_shabbat
+  img_rh: !input bg_rosh_hashanah
+  img_yk: !input bg_yom_kippur
+  img_sukkot: !input bg_sukkot
+  img_chanukah: !input bg_chanukah
+  img_purim: !input bg_purim
+  img_pesach: !input bg_pesach
+  img_shavuot: !input bg_shavuot
+  img_yt_default: !input bg_yomtov_default
+
+  selected_background: >
+    {% set now_ts = now() %}
+    {% set cur_time = now_ts.strftime('%H:%M:%S') %}
+    {% set weekday = now_ts.isoweekday() %}
+
+    {% set m_dt = as_datetime(now_ts.strftime('%Y-%m-%d') ~ ' ' ~ (t_morning | string)) %}
+    {% set d_dt = as_datetime(now_ts.strftime('%Y-%m-%d') ~ ' ' ~ (t_midday | string)) %}
+    {% set n_dt = as_datetime(now_ts.strftime('%Y-%m-%d') ~ ' ' ~ (t_night | string)) %}
+
+    {% set m_str = m_dt.strftime('%H:%M:%S') if m_dt else '06:30:00' %}
+    {% set d_str = d_dt.strftime('%H:%M:%S') if d_dt else '12:30:00' %}
+    {% set n_str = n_dt.strftime('%H:%M:%S') if n_dt else '18:30:00' %}
+
+    {% if cur_time >= m_str and cur_time < d_str %}
+      {% set slot = 'morning' %}
+    {% elif cur_time >= d_str and cur_time < n_str %}
+      {% set slot = 'midday' %}
+    {% else %}
+      {% set slot = 'night' %}
+    {% endif %}
+
+    {% set h_id = (holiday_sensor | string) | trim %}
+    {% set raw_holiday = (states(h_id) | string | lower | trim) if h_id | length > 0 else '' %}
+    {% set invalid_states = ['unknown', 'unavailable', 'none', '', 'false', 'off', 'no holiday', 'regular'] %}
+    {% set has_holiday = raw_holiday not in invalid_states %}
+
+    {% set s_id = (shabbat_sensor | string) | trim %}
+    {% if s_id | length > 0 %}
+      {% set shab_state = states(s_id) | string | lower | trim %}
+      {% set is_shabbat = shab_state in ['on', 'true', 'yes', 'shabbat', 'yom_tov'] %}
+    {% else %}
+      {% set is_shabbat = (weekday == 5 and slot == 'night') or (weekday == 6 and slot in ['morning', 'midday']) %}
+    {% endif %}
+
+    {% if has_holiday %}
+      {% if 'rosh' in raw_holiday or 'hashana' in raw_holiday %}
+        {{ img_rh | default('/local/backgrounds/rosh_hashanah.jpg', true) }}
+      {% elif 'kippur' in raw_holiday %}
+        {{ img_yk | default('/local/backgrounds/yom_kippur.jpg', true) }}
+      {% elif 'sukkot' in raw_holiday or 'succot' in raw_holiday or 'simchat' in raw_holiday or 'shemini' in raw_holiday %}
+        {{ img_sukkot | default('/local/backgrounds/sukkot.jpg', true) }}
+      {% elif 'chanuk' in raw_holiday or 'hanuk' in raw_holiday %}
+        {{ img_chanukah | default('/local/backgrounds/chanukah.jpg', true) }}
+      {% elif 'purim' in raw_holiday %}
+        {{ img_purim | default('/local/backgrounds/purim.jpg', true) }}
+      {% elif 'pesach' in raw_holiday or 'passover' in raw_holiday %}
+        {{ img_pesach | default('/local/backgrounds/pesach.jpg', true) }}
+      {% elif 'shavuot' in raw_holiday %}
+        {{ img_shavuot | default('/local/backgrounds/shavuot.jpg', true) }}
+      {% else %}
+        {{ img_yt_default | default('/local/backgrounds/yomtov_default.jpg', true) }}
+      {% endif %}
+    {% elif is_shabbat %}
+      {{ img_shabbat | default('/local/backgrounds/shabbat.jpg', true) }}
+    {% elif weekday == 5 %}
+      {% if slot == 'morning' %}
+        {{ img_fri_m | default('/local/backgrounds/friday_morning.jpg', true) }}
+      {% elif slot == 'midday' %}
+        {{ img_fri_d | default('/local/backgrounds/friday_midday.jpg', true) }}
+      {% else %}
+        {{ img_fri_n | default('/local/backgrounds/friday_night.jpg', true) }}
+      {% endif %}
+    {% else %}
+      {% if slot == 'morning' %}
+        {{ img_reg_m | default('/local/backgrounds/regular_morning.jpg', true) }}
+      {% elif slot == 'midday' %}
+        {{ img_reg_d | default('/local/backgrounds/regular_midday.jpg', true) }}
+      {% else %}
+        {{ img_reg_n | default('/local/backgrounds/regular_night.jpg', true) }}
+      {% endif %}
+    {% endif %}
+
+trigger:
+  - platform: time
+    at: !input morning_start
+    id: time_morning
+  - platform: time
+    at: !input midday_start
+    id: time_midday
+  - platform: time
+    at: !input night_start
+    id: time_night
+  - platform: state
+    entity_id: !input gooddays_holiday_sensor
+    id: holiday_change
+  - platform: homeassistant
+    event: start
+    id: ha_start
+
+condition: []
+
+action:
+  - variables:
+      clean_bg: "{{ (selected_background | string) | trim }}"
+      normalized_panels: >
+        {% if panels_list is string %}
+          {% set p = panels_list | trim %}
+          {{ [p] if p | length > 0 else [] }}
+        {% elif panels_list is iterable %}
+          {% set ns = namespace(items=[]) %}
+          {% for item in panels_list %}
+            {% set s = (item | string) | trim %}
+            {% if s | length > 0 %}
+              {% set ns.items = ns.items + [s] %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.items }}
+        {% else %}
+          {{ [] }}
+        {% endif %}
+  - repeat:
+      for_each: "{{ normalized_panels }}"
+      sequence:
+        - if:
+            - condition: template
+              value_template: >
+                {{ clean_bg | length > 0 and states(repeat.item) != clean_bg }}
+          then:
+            - service: input_text.set_value
+              target:
+                entity_id: "{{ repeat.item }}"
+              data:
+                value: "{{ clean_bg }}"
