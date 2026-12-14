@@ -1,27 +1,39 @@
 # ==============================================================================
 # Blueprint: NSPanel Pro - Dynamic Background (Daily, Friday, Shabbat & Yom Tov)
 # Author: WFRAGA
-# Description: Automatically updates backgrounds across any number of NSPanel Pro
-#              displays 3 times a day (Morning, Midday, Night), with custom
-#              Friday schedules, Shabbat, and Jewish Holidays via GoodDays.
+# Description: Updates backgrounds for NSPanel Pro displays via Browser Mod
+#              (using browser_id list) and/or optional input_text helpers,
+#              3 times a day (Morning, Midday, Night), plus Friday, Shabbat,
+#              and Jewish Holidays (Yom Tov) from GoodDays.
 # ==============================================================================
 
 blueprint:
-  name: NSPanel Pro - Dynamic Background (by WFRAGA)
+  name: NSPanel Pro - Dynamic Background (Browser Mod by WFRAGA)
   description: >
-    Created by WFRAGA. Automatically changes the background of any number of
-    NSPanel Pro displays 3 times a day (Morning, Midday, Night), with dedicated
-    schedules for Fridays, Shabbat, and Jewish Holidays (Yom Tov) synced from
-    the GoodDays integration. Every field is optional with safe fallbacks.
+    Created by WFRAGA. Targets NSPanel Pro displays registered in Browser Mod
+    by Browser ID (add as many as you want, one per line) and/or optional
+    input_text helpers. Runs 3 times a day (Morning, Midday, Night) with
+    custom Friday, Shabbat, and GoodDays Yom Tov backgrounds. All fields are
+    optional with safe fallbacks.
   domain: automation
 
   input:
-    # 1. TARGET PANELS (OPTIONAL - SELECT 0, 1, OR AS MANY AS YOU WANT)
-    target_panels:
-      name: NSPanel Pro Background Entities (Optional)
+    # 1. BROWSER_MOD TARGETS (UNLIMITED BROWSER IDs, ONE PER LINE)
+    browser_mod_ids:
+      name: Browser Mod Browser IDs (Optional)
       description: >
-        Optional. Select input_text or text entities that hold the background
-        URL/path for your NSPanel Pro screens.
+        Optional. Enter one Browser Mod browser_id per line (or comma-separated)
+        for each NSPanel Pro. Leave empty if using only input_text helpers.
+      default: ""
+      selector:
+        text:
+          multiline: true
+
+    optional_helper_entities:
+      name: Optional Background Text Helpers (Optional)
+      description: >
+        Optional. Select input_text or text entities if your dashboard reads
+        the active background path from a helper entity.
       default: []
       selector:
         entity:
@@ -29,6 +41,15 @@ blueprint:
           domain:
             - input_text
             - text
+
+    refresh_browsers:
+      name: Refresh Browser Mod Panels on Change (Optional)
+      description: >
+        Optional. Calls browser_mod.refresh on target browser_ids when the
+        selected background changes.
+      default: false
+      selector:
+        boolean: {}
 
     # 2. GOODDAYS INTEGRATION SENSORS (OPTIONAL)
     gooddays_holiday_sensor:
@@ -176,7 +197,9 @@ mode: restart
 max_exceeded: silent
 
 variables:
-  panels_list: !input target_panels
+  raw_bmods: !input browser_mod_ids
+  panels_list: !input optional_helper_entities
+  do_refresh: !input refresh_browsers
   holiday_sensor: !input gooddays_holiday_sensor
   shabbat_sensor: !input gooddays_shabbat_sensor
   t_morning: !input morning_start
@@ -296,6 +319,17 @@ condition: []
 action:
   - variables:
       clean_bg: "{{ (selected_background | string) | trim }}"
+      bmode_enabled: "{{ (do_refresh | default(false, true)) | bool }}"
+      parsed_bmods: >
+        {% set txt = (raw_bmods | default('', true)) | string | replace(',', '\n') %}
+        {% set ns = namespace(ids=[]) %}
+        {% for line in txt.splitlines() %}
+          {% set item = line | trim %}
+          {% if item | length > 0 %}
+            {% set ns.ids = ns.ids + [item] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.ids }}
       raw_panels: "{{ panels_list | default([], true) }}"
       normalized_panels: >
         {% if raw_panels is string %}
@@ -326,3 +360,11 @@ action:
                 entity_id: "{{ repeat.item }}"
               data:
                 value: "{{ clean_bg }}"
+  - if:
+      - condition: template
+        value_template: >
+          {{ bmode_enabled and (parsed_bmods | length > 0) and (clean_bg | length > 0) }}
+    then:
+      - service: browser_mod.refresh
+        data:
+          browser_id: "{{ parsed_bmods }}"
