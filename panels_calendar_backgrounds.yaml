@@ -1,0 +1,123 @@
+# ==============================================================================
+# Blueprint: NSPanel Pro - Dynamic Background (Daily, Friday, Shabbat & Yom Tov)
+# Author: WFRAGA
+# Description: Automatically updates backgrounds across any number of NSPanel Pro
+#              displays 3 times a day (Morning, Midday, Night), with custom
+#              Friday schedules, Shabbat, and Jewish Holidays via GoodDays.
+# ==============================================================================
+
+blueprint:
+  name: NSPanel Pro - Dynamic Background (by WFRAGA)
+  description: >
+    Created by WFRAGA. Automatically changes the background of any number of 
+    NSPanel Pro displays 3 times a day (Morning, Midday, Night), with dedicated 
+    schedules for Fridays, Shabbat, and Jewish Holidays (Yom Tov) synced from 
+    the GoodDays integration.
+  domain: automation
+
+  input:
+    # =========================================================================
+    # 1. TARGET PANELS (SELECT AS MANY AS YOU WANT)
+    # =========================================================================
+    target_panels:
+      name: NSPanel Pro Background Entities
+      description: >
+        Select all input_text or text entities that hold the background URL/path 
+        for your NSPanel Pro screens. Add as many panels as you want.
+      selector:
+        entity:
+          multiple: true
+          domain:
+            - input_text
+            - text
+
+    # =========================================================================
+    # 2. GOODDAYS INTEGRATION SENSORS
+    # =========================================================================
+    gooddays_holiday_sensor:
+      name: GoodDays Holiday / Yom Tov Sensor
+      description: >
+        Select the GoodDays sensor that outputs the current Jewish holiday name 
+        (e.g., sensor.gooddays_holiday).
+      selector:
+        entity:
+          domain:
+            - sensor
+
+    gooddays_shabbat_sensor:
+      name: GoodDays Shabbat / Melacha Sensor (Optional)
+      description: >
+        Select the GoodDays binary_sensor or sensor indicating Shabbat/Yom Tov 
+        status (e.g., binary_sensor.gooddays_shabbat). If left empty, Friday Night 
+        through Saturday before Night time will be used automatically.
+      default: ""
+      selector:
+        entity:
+          domain:
+            - binary_sensor
+            - sensor
+
+    # =========================================================================
+    # 3. TIME WINDOWS (START TIMES)
+    # =========================================================================
+    morning_start:
+      name: Morning Start Time
+      description: Time when the Morning background activates (stays until Midday).
+      default: "06:30:00"
+      selector:
+        time: {}
+
+    midday_start:
+      name: Midday Start Time
+      description: Time when the Midday background activates (stays until Night).
+      default: "12:30:00"
+      selector:
+        time: {}
+
+    night_start:
+      name: Night Start Time
+      description: Time when the Night background activates (stays until Morning).
+      default: "18:30:00"
+      selector:
+        time: {}
+
+    # =========================================================================
+    # 4. REGULAR DAYS BACKGROUNDS (SUN - THU, & SAT NIGHT)
+    # =========================================================================
+    bg_regular_morning:
+      name: Regular Day - Morning Background URL/Path
+      default: "/local/backgrounds/regular_morning.jpg"
+      selector:
+        text: {}
+
+    bg_regular_midday:
+      name: Regular Day - Midday Background URL/Path
+      default: "/local/backgrounds/regular_midday.jpg"
+      selector:
+        text: {}
+
+    bg_regular_night:
+      name: Regular Day - Night Background URL/Path
+      default: "/local/backgrounds/regular_night.jpg"
+      selector:
+        text: {}
+
+    # =========================================================================
+    # 5. FRIDAY BACKGROUNDS (3 DISTINCT SLOTS)
+    # =========================================================================
+    bg_friday_morning:
+      name: Friday - Morning Background URL/Path
+      default: "/local/backgrounds/friday_morning.jpg"
+      selector:
+        text: {}
+
+    bg_friday_midday:
+      name: Friday - Midday Background URL/Path
+      default: "/local/backgrounds/friday_midday.jpg"
+      selector:
+        text: {}
+
+    bg_friday_night:
+      name: Friday - Night Background URL/Path (Erev Shabbat)
+      description: Used on Friday night if Shabbat override is not active yet.
+      default: "/local/backgrounds/friday_
