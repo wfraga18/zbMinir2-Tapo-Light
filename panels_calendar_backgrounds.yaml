@@ -4,7 +4,8 @@
 # Description: Updates backgrounds for NSPanel Pro displays via Browser Mod
 #              (using browser_id list) and/or any selected entity, 3 times a day
 #              (Morning, Midday, Night), plus Friday, Shabbat, and Jewish
-#              Holidays (Yom Tov) from GoodDays.
+#              Holidays (Yom Tov) from GoodDays with per-holiday lead sliders
+#              defaulting to 0.
 # ==============================================================================
 
 blueprint:
@@ -13,8 +14,9 @@ blueprint:
     Created by WFRAGA. Targets NSPanel Pro displays registered in Browser Mod
     by Browser ID (add as many as you want, one per line) and/or any selected
     entities. Runs 3 times a day (Morning, Midday, Night) with custom Friday,
-    Shabbat, and GoodDays Yom Tov backgrounds. All fields are optional with
-    safe fallbacks.
+    Shabbat, and GoodDays Yom Tov backgrounds—with per-holiday days-before
+    sliders defaulting to 0 so holidays follow the sensor unless you set a
+    custom lead number above 0. All fields are optional with safe fallbacks.
   domain: automation
 
   input:
@@ -23,7 +25,7 @@ blueprint:
       name: Target Entities (Any Entity)
       description: >
         Optional. Select any entities associated with your NSPanel Pro screens
-        (input_text, text, browser_mod entities, etc.).
+        (such as your input_text helper).
       default: []
       selector:
         entity:
@@ -50,21 +52,21 @@ blueprint:
 
     # 2. GOODDAYS INTEGRATION SENSORS (OPTIONAL)
     gooddays_holiday_sensor:
-      name: GoodDays Holiday / Yom Tov Sensor (Optional)
+      name: GoodDays Next Holiday Sensor (Optional)
       description: >
-        Optional. Select the GoodDays sensor that outputs the current Jewish
-        holiday name (e.g., sensor.gooddays_holiday).
+        Optional. Select your GoodDays 'next holiday' sensor (e.g.,
+        sensor.good_days_next_holiday).
       selector:
         entity:
           domain:
             - sensor
 
     gooddays_shabbat_sensor:
-      name: GoodDays Shabbat / Melacha Sensor (Optional)
+      name: GoodDays Shabbat / Active Melacha Sensor (Optional)
       description: >
-        Optional. Select the GoodDays binary_sensor or sensor indicating
-        Shabbat/Yom Tov status. If unselected, Friday Night through Saturday
-        before Night time is used automatically.
+        Optional. Only select a sensor if it reports an active Shabbat/Melacha
+        state (on/true). Leave unselected if using 'next shabt'—Friday Night
+        through Saturday before Night time will be used automatically.
       selector:
         entity:
           domain:
@@ -140,12 +142,22 @@ blueprint:
       selector:
         text: {}
 
-    # 7. YOM TOV / JEWISH HOLIDAY BACKGROUNDS (OPTIONAL)
+    # 7. YOM TOV / JEWISH HOLIDAY BACKGROUNDS + INDIVIDUAL DAYS-BEFORE SLIDERS (DEFAULT 0)
     bg_rosh_hashanah:
       name: Yom Tov - Rosh Hashanah Background (Optional)
       default: "/local/backgrounds/rosh_hashanah.jpg"
       selector:
         text: {}
+
+    days_before_rosh_hashanah:
+      name: Rosh Hashanah - Days Before (0 = Follow Sensor)
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 14
+          unit_of_measurement: days
+          mode: slider
 
     bg_yom_kippur:
       name: Yom Tov - Yom Kippur Background (Optional)
@@ -153,11 +165,31 @@ blueprint:
       selector:
         text: {}
 
+    days_before_yom_kippur:
+      name: Yom Kippur - Days Before (0 = Follow Sensor)
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 14
+          unit_of_measurement: days
+          mode: slider
+
     bg_sukkot:
       name: Yom Tov - Sukkot / Simchat Torah Background (Optional)
       default: "/local/backgrounds/sukkot.jpg"
       selector:
         text: {}
+
+    days_before_sukkot:
+      name: Sukkot - Days Before (0 = Follow Sensor)
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 14
+          unit_of_measurement: days
+          mode: slider
 
     bg_chanukah:
       name: Jewish Holiday - Chanukah Background (Optional)
@@ -165,11 +197,31 @@ blueprint:
       selector:
         text: {}
 
+    days_before_chanukah:
+      name: Chanukah - Days Before (0 = Follow Sensor)
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 14
+          unit_of_measurement: days
+          mode: slider
+
     bg_purim:
       name: Jewish Holiday - Purim Background (Optional)
       default: "/local/backgrounds/purim.jpg"
       selector:
         text: {}
+
+    days_before_purim:
+      name: Purim - Days Before (0 = Follow Sensor)
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 14
+          unit_of_measurement: days
+          mode: slider
 
     bg_pesach:
       name: Yom Tov - Pesach (Passover) Background (Optional)
@@ -177,11 +229,31 @@ blueprint:
       selector:
         text: {}
 
+    days_before_pesach:
+      name: Pesach - Days Before (0 = Follow Sensor)
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 14
+          unit_of_measurement: days
+          mode: slider
+
     bg_shavuot:
       name: Yom Tov - Shavuot Background (Optional)
       default: "/local/backgrounds/shavuot.jpg"
       selector:
         text: {}
+
+    days_before_shavuot:
+      name: Shavuot - Days Before (0 = Follow Sensor)
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 14
+          unit_of_measurement: days
+          mode: slider
 
     bg_yomtov_default:
       name: Yom Tov - Generic / Other Jewish Holiday Background (Optional)
@@ -189,6 +261,16 @@ blueprint:
       default: "/local/backgrounds/yomtov_default.jpg"
       selector:
         text: {}
+
+    days_before_yomtov_default:
+      name: Other Jewish Holiday - Days Before (0 = Follow Sensor)
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 14
+          unit_of_measurement: days
+          mode: slider
 
 mode: restart
 max_exceeded: silent
@@ -212,17 +294,34 @@ variables:
   img_fri_n: !input bg_friday_night
 
   img_shabbat: !input bg_shabbat
+
   img_rh: !input bg_rosh_hashanah
+  lead_rh: !input days_before_rosh_hashanah
+
   img_yk: !input bg_yom_kippur
+  lead_yk: !input days_before_yom_kippur
+
   img_sukkot: !input bg_sukkot
+  lead_sukkot: !input days_before_sukkot
+
   img_chanukah: !input bg_chanukah
+  lead_chanukah: !input days_before_chanukah
+
   img_purim: !input bg_purim
+  lead_purim: !input days_before_purim
+
   img_pesach: !input bg_pesach
+  lead_pesach: !input days_before_pesach
+
   img_shavuot: !input bg_shavuot
+  lead_shavuot: !input days_before_shavuot
+
   img_yt_default: !input bg_yomtov_default
+  lead_yt_default: !input days_before_yomtov_default
 
   selected_background: >
     {% set now_ts = now() %}
+    {% set today_date = now_ts.date() %}
     {% set cur_time = now_ts.strftime('%H:%M:%S') %}
     {% set weekday = now_ts.isoweekday() %}
 
@@ -249,7 +348,69 @@ variables:
     {% set h_id = (holiday_sensor | default('', true)) | string | trim %}
     {% set raw_holiday = (states(h_id) | string | lower | trim) if h_id | length > 0 else '' %}
     {% set invalid_states = ['unknown', 'unavailable', 'none', '', 'false', 'off', 'no holiday', 'regular'] %}
-    {% set has_holiday = raw_holiday not in invalid_states %}
+    {% set has_holiday_name = raw_holiday not in invalid_states %}
+
+    {% set ns_h = namespace(active=false, chosen_img='', chosen_lead=0) %}
+    {% if has_holiday_name %}
+      {% if 'rosh' in raw_holiday or 'hashana' in raw_holiday %}
+        {% set ns_h.chosen_img = img_rh | default('/local/backgrounds/rosh_hashanah.jpg', true) %}
+        {% set ns_h.chosen_lead = (lead_rh | default(0, true)) | int(0) %}
+      {% elif 'kippur' in raw_holiday %}
+        {% set ns_h.chosen_img = img_yk | default('/local/backgrounds/yom_kippur.jpg', true) %}
+        {% set ns_h.chosen_lead = (lead_yk | default(0, true)) | int(0) %}
+      {% elif 'sukkot' in raw_holiday or 'succot' in raw_holiday or 'simchat' in raw_holiday or 'shemini' in raw_holiday %}
+        {% set ns_h.chosen_img = img_sukkot | default('/local/backgrounds/sukkot.jpg', true) %}
+        {% set ns_h.chosen_lead = (lead_sukkot | default(0, true)) | int(0) %}
+      {% elif 'chanuk' in raw_holiday or 'hanuk' in raw_holiday %}
+        {% set ns_h.chosen_img = img_chanukah | default('/local/backgrounds/chanukah.jpg', true) %}
+        {% set ns_h.chosen_lead = (lead_chanukah | default(0, true)) | int(0) %}
+      {% elif 'purim' in raw_holiday %}
+        {% set ns_h.chosen_img = img_purim | default('/local/backgrounds/purim.jpg', true) %}
+        {% set ns_h.chosen_lead = (lead_purim | default(0, true)) | int(0) %}
+      {% elif 'pesach' in raw_holiday or 'passover' in raw_holiday %}
+        {% set ns_h.chosen_img = img_pesach | default('/local/backgrounds/pesach.jpg', true) %}
+        {% set ns_h.chosen_lead = (lead_pesach | default(0, true)) | int(0) %}
+      {% elif 'shavuot' in raw_holiday %}
+        {% set ns_h.chosen_img = img_shavuot | default('/local/backgrounds/shavuot.jpg', true) %}
+        {% set ns_h.chosen_lead = (lead_shavuot | default(0, true)) | int(0) %}
+      {% else %}
+        {% set ns_h.chosen_img = img_yt_default | default('/local/backgrounds/yomtov_default.jpg', true) %}
+        {% set ns_h.chosen_lead = (lead_yt_default | default(0, true)) | int(0) %}
+      {% endif %}
+
+      {% set attr_days = state_attr(h_id, 'days_until') %}
+      {% if attr_days is none %}
+        {% set attr_days = state_attr(h_id, 'days') %}
+      {% endif %}
+      {% if attr_days is none %}
+        {% set attr_days = state_attr(h_id, 'days_left') %}
+      {% endif %}
+
+      {% set attr_start = state_attr(h_id, 'start') or state_attr(h_id, 'start_date') or state_attr(h_id, 'date') or state_attr(h_id, 'gregorian_date') %}
+      {% set attr_end = state_attr(h_id, 'end') or state_attr(h_id, 'end_date') %}
+
+      {% if attr_days is not none and (attr_days | string | is_number) %}
+        {% set diff_days = attr_days | int %}
+        {% if diff_days <= ns_h.chosen_lead and diff_days >= 0 %}
+          {% set ns_h.active = true %}
+        {% endif %}
+      {% elif attr_start is not none %}
+        {% set start_dt = as_datetime(attr_start | string) %}
+        {% if start_dt is not none %}
+          {% set start_d = start_dt.date() %}
+          {% set end_dt = as_datetime(attr_end | string) if attr_end is not none else none %}
+          {% set end_d = end_dt.date() if end_dt is not none else start_d %}
+          {% set diff_days = (start_d - today_date).days %}
+          {% if (diff_days <= ns_h.chosen_lead and today_date <= end_d) %}
+            {% set ns_h.active = true %}
+          {% endif %}
+        {% else %}
+          {% set ns_h.active = true %}
+        {% endif %}
+      {% else %}
+        {% set ns_h.active = true %}
+      {% endif %}
+    {% endif %}
 
     {% set s_id = (shabbat_sensor | default('', true)) | string | trim %}
     {% if s_id | length > 0 %}
@@ -259,24 +420,8 @@ variables:
       {% set is_shabbat = (weekday == 5 and slot == 'night') or (weekday == 6 and slot in ['morning', 'midday']) %}
     {% endif %}
 
-    {% if has_holiday %}
-      {% if 'rosh' in raw_holiday or 'hashana' in raw_holiday %}
-        {{ img_rh | default('/local/backgrounds/rosh_hashanah.jpg', true) }}
-      {% elif 'kippur' in raw_holiday %}
-        {{ img_yk | default('/local/backgrounds/yom_kippur.jpg', true) }}
-      {% elif 'sukkot' in raw_holiday or 'succot' in raw_holiday or 'simchat' in raw_holiday or 'shemini' in raw_holiday %}
-        {{ img_sukkot | default('/local/backgrounds/sukkot.jpg', true) }}
-      {% elif 'chanuk' in raw_holiday or 'hanuk' in raw_holiday %}
-        {{ img_chanukah | default('/local/backgrounds/chanukah.jpg', true) }}
-      {% elif 'purim' in raw_holiday %}
-        {{ img_purim | default('/local/backgrounds/purim.jpg', true) }}
-      {% elif 'pesach' in raw_holiday or 'passover' in raw_holiday %}
-        {{ img_pesach | default('/local/backgrounds/pesach.jpg', true) }}
-      {% elif 'shavuot' in raw_holiday %}
-        {{ img_shavuot | default('/local/backgrounds/shavuot.jpg', true) }}
-      {% else %}
-        {{ img_yt_default | default('/local/backgrounds/yomtov_default.jpg', true) }}
-      {% endif %}
+    {% if ns_h.active %}
+      {{ ns_h.chosen_img }}
     {% elif is_shabbat %}
       {{ img_shabbat | default('/local/backgrounds/shabbat.jpg', true) }}
     {% elif weekday == 5 %}
