@@ -65,10 +65,9 @@ blueprint:
     gooddays_shabbat_sensor:
       name: GoodDays Shabbat / Active Melacha Sensor (Optional)
       description: >
-        Optional. Only select a sensor if it reports an active Shabbat/Melacha
-        state (on/true/shabbat). Leave blank if using a 'next...' date/time
-        sensor—Friday Night through Saturday before Night time will be used
-        automatically.
+        Optional. Friday keeps Friday Morning/Midday/Night backgrounds.
+        Shabbat background starts on Saturday at Morning Start Time while this
+        sensor is active.
       default: ""
       selector:
         entity:
@@ -132,7 +131,7 @@ blueprint:
 
     bg_friday_night:
       name: Friday - Night Background URL/Path (Optional)
-      description: Optional. Used on Friday night if Shabbat override is not active.
+      description: Used on Friday night (and overnight until Saturday Morning Start Time).
       default: "/local/backgrounds/friday_night.jpg"
       selector:
         text: {}
@@ -140,7 +139,7 @@ blueprint:
     # 6. SHABBAT BACKGROUND (OPTIONAL)
     bg_shabbat:
       name: Shabbat Background URL/Path (Optional)
-      description: Optional. Active during Shabbat when not overridden by Yom Tov.
+      description: Active on Saturday starting at Morning Start Time while Shabbat is active.
       default: "/local/backgrounds/shabbat.jpg"
       selector:
         text: {}
@@ -349,7 +348,7 @@ variables:
     {% endif %}
 
     {% set h_id = (holiday_sensor | default('', true)) | string | trim %}
-    {% set raw_holiday = (states(h_id) | string | lower | trim) if h_id | length > 0 else '' %}
+    {% set raw_holiday = (states(h_id) | string | lower | trim) if h_id | length > 0 and has_value(h_id) else '' %}
     {% set invalid_states = ['unknown', 'unavailable', 'none', '', 'false', 'off', 'no holiday', 'regular'] %}
     {% set has_holiday_name = raw_holiday not in invalid_states %}
 
@@ -416,17 +415,12 @@ variables:
     {% endif %}
 
     {% set s_id = (shabbat_sensor | default('', true)) | string | trim %}
-    {% if s_id | length > 0 %}
-      {% set shab_state = states(s_id) | string | lower | trim %}
-      {% set is_shabbat = shab_state in ['on', 'true', 'yes', 'shabbat', 'yom_tov'] %}
-    {% else %}
-      {% set is_shabbat = (weekday == 5 and slot == 'night') or (weekday == 6 and slot in ['morning', 'midday']) %}
-    {% endif %}
+    {% set has_shabbat_sensor = (s_id | length > 0) %}
+    {% set shab_state = (states(s_id) | string | lower | trim) if has_shabbat_sensor else '' %}
+    {% set sensor_shabbat_on = has_shabbat_sensor and (shab_state in ['on', 'true', 'yes', 'shabbat', 'yom_tov']) %}
 
     {% if ns_h.active %}
       {{ ns_h.chosen_img }}
-    {% elif is_shabbat %}
-      {{ img_shabbat | default('/local/backgrounds/shabbat.jpg', true) }}
     {% elif weekday == 5 %}
       {% if slot == 'morning' %}
         {{ img_fri_m | default('/local/backgrounds/friday_morning.jpg', true) }}
@@ -434,6 +428,26 @@ variables:
         {{ img_fri_d | default('/local/backgrounds/friday_midday.jpg', true) }}
       {% else %}
         {{ img_fri_n | default('/local/backgrounds/friday_night.jpg', true) }}
+      {% endif %}
+    {% elif weekday == 6 and cur_t < m_t %}
+      {{ img_fri_n | default('/local/backgrounds/friday_night.jpg', true) }}
+    {% elif weekday == 6 and cur_t >= m_t %}
+      {% if has_shabbat_sensor %}
+        {% if sensor_shabbat_on %}
+          {{ img_shabbat | default('/local/backgrounds/shabbat.jpg', true) }}
+        {% elif slot == 'morning' %}
+          {{ img_reg_m | default('/local/backgrounds/regular_morning.jpg', true) }}
+        {% elif slot == 'midday' %}
+          {{ img_reg_d | default('/local/backgrounds/regular_midday.jpg', true) }}
+        {% else %}
+          {{ img_reg_n | default('/local/backgrounds/regular_night.jpg', true) }}
+        {% endif %}
+      {% else %}
+        {% if slot in ['morning', 'midday'] %}
+          {{ img_shabbat | default('/local/backgrounds/shabbat.jpg', true) }}
+        {% else %}
+          {{ img_reg_n | default('/local/backgrounds/regular_night.jpg', true) }}
+        {% endif %}
       {% endif %}
     {% else %}
       {% if slot == 'morning' %}
@@ -495,6 +509,15 @@ action:
         {% else %}
           {{ [] }}
         {% endif %}
+  - variables:
+      bg_changed: >
+        {% set ns = namespace(changed=false) %}
+        {% for item in normalized_panels %}
+          {% if clean_bg | length > 0 and item.startswith('input_text.') and states(item) != clean_bg %}
+            {% set ns.changed = true %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.changed }}
   - repeat:
       for_each: "{{ normalized_panels }}"
       sequence:
@@ -511,8 +534,11 @@ action:
   - if:
       - condition: template
         value_template: >
-          {{ bmode_enabled and (parsed_bmods | length > 0) and (clean_bg | length > 0) }}
+          {{ bmode_enabled and bg_changed and (parsed_bmods | length > 0) and (clean_bg | length > 0) }}
     then:
+      - service: browser_mod.refresh
+        data:
+          browser_id: "{{ parsed_bmods }}"
       - service: browser_mod.refresh
         data:
           browser_id: "{{ parsed_bmods }}"
