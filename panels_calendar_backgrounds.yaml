@@ -78,22 +78,22 @@ blueprint:
     # 3. TIME WINDOWS (OPTIONAL - DEFAULTS APPLIED IF UNCHANGED)
     morning_start:
       name: Morning Start Time (Optional)
-      description: Time when Morning background starts (default 06:30:00).
-      default: "06:30:00"
+      description: Time when Morning background starts (default 06:00:00).
+      default: "06:00:00"
       selector:
         time: {}
 
     midday_start:
       name: Midday Start Time (Optional)
-      description: Time when Midday background starts (default 12:30:00).
-      default: "12:30:00"
+      description: Time when Midday background starts (default 12:00:00).
+      default: "12:00:00"
       selector:
         time: {}
 
     night_start:
       name: Night Start Time (Optional)
-      description: Time when Night background starts (default 18:30:00).
-      default: "18:30:00"
+      description: Time when Night background starts (default 18:00:00).
+      default: "18:00:00"
       selector:
         time: {}
 
@@ -327,17 +327,17 @@ variables:
     {% set cur_t = now_ts.time() %}
     {% set weekday = now_ts.isoweekday() %}
 
-    {% set m_raw = (t_morning | default('06:30:00', true)) | string %}
-    {% set d_raw = (t_midday | default('12:30:00', true)) | string %}
-    {% set n_raw = (t_night | default('18:30:00', true)) | string %}
+    {% set m_raw = (t_morning | default('06:00:00', true)) | string %}
+    {% set d_raw = (t_midday | default('12:00:00', true)) | string %}
+    {% set n_raw = (t_night | default('18:00:00', true)) | string %}
 
     {% set m_dt = strptime(m_raw[:8], '%H:%M:%S') %}
     {% set d_dt = strptime(d_raw[:8], '%H:%M:%S') %}
     {% set n_dt = strptime(n_raw[:8], '%H:%M:%S') %}
 
-    {% set m_t = m_dt.time() if m_dt else strptime('06:30:00', '%H:%M:%S').time() %}
-    {% set d_t = d_dt.time() if d_dt else strptime('12:30:00', '%H:%M:%S').time() %}
-    {% set n_t = n_dt.time() if n_dt else strptime('18:30:00', '%H:%M:%S').time() %}
+    {% set m_t = m_dt.time() if m_dt else strptime('06:00:00', '%H:%M:%S').time() %}
+    {% set d_t = d_dt.time() if d_dt else strptime('12:00:00', '%H:%M:%S').time() %}
+    {% set n_t = n_dt.time() if n_dt else strptime('18:00:00', '%H:%M:%S').time() %}
 
     {% if cur_t >= m_t and cur_t < d_t %}
       {% set slot = 'morning' %}
@@ -536,9 +536,6 @@ action:
         value_template: >
           {{ bmode_enabled and bg_changed and (parsed_bmods | length > 0) and (clean_bg | length > 0) }}
     then:
-      - service: browser_mod.refresh
-        data:
-          browser_id: "{{ parsed_bmods }}"
       - service: browser_mod.refresh
         data:
           browser_id: "{{ parsed_bmods }}"
