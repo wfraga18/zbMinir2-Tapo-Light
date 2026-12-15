@@ -100,39 +100,39 @@ blueprint:
     # 4. REGULAR DAYS BACKGROUNDS (OPTIONAL)
     bg_regular_morning:
       name: Regular Day - Morning Background URL/Path (Optional)
-      default: "/local/backgrounds/regular_morning.jpg"
+      default: "/local/backgrounds/morning.jpeg"
       selector:
         text: {}
 
     bg_regular_midday:
       name: Regular Day - Midday Background URL/Path (Optional)
-      default: "/local/backgrounds/regular_midday.jpg"
+      default: "/local/backgrounds/midday.jpeg"
       selector:
         text: {}
 
     bg_regular_night:
       name: Regular Day - Night Background URL/Path (Optional)
-      default: "/local/backgrounds/regular_night.jpg"
+      default: "/local/backgrounds/night.jpeg"
       selector:
         text: {}
 
     # 5. FRIDAY BACKGROUNDS (OPTIONAL - 3 DISTINCT SLOTS)
     bg_friday_morning:
       name: Friday - Morning Background URL/Path (Optional)
-      default: "/local/backgrounds/friday_morning.jpg"
+      default: "/local/backgrounds/erev_morning.jpeg"
       selector:
         text: {}
 
     bg_friday_midday:
       name: Friday - Midday Background URL/Path (Optional)
-      default: "/local/backgrounds/friday_midday.jpg"
+      default: "/local/backgrounds/erev_midday.jpeg"
       selector:
         text: {}
 
     bg_friday_night:
       name: Friday - Night Background URL/Path (Optional)
       description: Used on Friday night (and overnight until Saturday Morning Start Time).
-      default: "/local/backgrounds/friday_night.jpg"
+      default: "/local/backgrounds/erev_night.jpeg"
       selector:
         text: {}
 
@@ -140,14 +140,14 @@ blueprint:
     bg_shabbat:
       name: Shabbat Background URL/Path (Optional)
       description: Active on Saturday starting at Morning Start Time while Shabbat is active.
-      default: "/local/backgrounds/shabbat.jpg"
+      default: "/local/backgrounds/shabat.jpeg"
       selector:
         text: {}
 
     # 7. YOM TOV / JEWISH HOLIDAY BACKGROUNDS + INDIVIDUAL DAYS-BEFORE SLIDERS (DEFAULT 0)
     bg_rosh_hashanah:
       name: Yom Tov - Rosh Hashanah Background (Optional)
-      default: "/local/backgrounds/rosh_hashanah.jpg"
+      default: "/local/backgrounds/rosh_hashana.jpeg"
       selector:
         text: {}
 
@@ -163,7 +163,7 @@ blueprint:
 
     bg_yom_kippur:
       name: Yom Tov - Yom Kippur Background (Optional)
-      default: "/local/backgrounds/yom_kippur.jpg"
+      default: "/local/backgrounds/yom_kipur.jpeg"
       selector:
         text: {}
 
@@ -179,7 +179,7 @@ blueprint:
 
     bg_sukkot:
       name: Yom Tov - Sukkot / Simchat Torah Background (Optional)
-      default: "/local/backgrounds/sukkot.jpg"
+      default: "/local/backgrounds/sucot.jpeg"
       selector:
         text: {}
 
@@ -195,7 +195,7 @@ blueprint:
 
     bg_chanukah:
       name: Jewish Holiday - Chanukah Background (Optional)
-      default: "/local/backgrounds/chanukah.jpg"
+      default: "/local/backgrounds/chanukah.jpeg"
       selector:
         text: {}
 
@@ -211,7 +211,7 @@ blueprint:
 
     bg_purim:
       name: Jewish Holiday - Purim Background (Optional)
-      default: "/local/backgrounds/purim.jpg"
+      default: "/local/backgrounds/purim.jpeg"
       selector:
         text: {}
 
@@ -227,7 +227,7 @@ blueprint:
 
     bg_pesach:
       name: Yom Tov - Pesach (Passover) Background (Optional)
-      default: "/local/backgrounds/pesach.jpg"
+      default: "/local/backgrounds/pessach.jpeg"
       selector:
         text: {}
 
@@ -243,7 +243,7 @@ blueprint:
 
     bg_shavuot:
       name: Yom Tov - Shavuot Background (Optional)
-      default: "/local/backgrounds/shavuot.jpg"
+      default: "/local/backgrounds/shavuot.jpeg"
       selector:
         text: {}
 
@@ -260,7 +260,7 @@ blueprint:
     bg_yomtov_default:
       name: Yom Tov - Generic / Other Jewish Holiday Background (Optional)
       description: Optional fallback if GoodDays reports another Jewish holiday.
-      default: "/local/backgrounds/yomtov_default.jpg"
+      default: "/local/backgrounds/yom_tov.jpeg"
       selector:
         text: {}
 
@@ -355,28 +355,28 @@ variables:
     {% set ns_h = namespace(active=false, chosen_img='', chosen_lead=0) %}
     {% if has_holiday_name %}
       {% if 'rosh' in raw_holiday or 'hashana' in raw_holiday %}
-        {% set ns_h.chosen_img = img_rh | default('/local/backgrounds/rosh_hashanah.jpg', true) %}
+        {% set ns_h.chosen_img = img_rh | default('/local/backgrounds/rosh_hashana.jpeg', true) %}
         {% set ns_h.chosen_lead = (lead_rh | default(0, true)) | int(0) %}
       {% elif 'kippur' in raw_holiday %}
-        {% set ns_h.chosen_img = img_yk | default('/local/backgrounds/yom_kippur.jpg', true) %}
+        {% set ns_h.chosen_img = img_yk | default('/local/backgrounds/yom_kipur.jpeg', true) %}
         {% set ns_h.chosen_lead = (lead_yk | default(0, true)) | int(0) %}
       {% elif 'sukkot' in raw_holiday or 'succot' in raw_holiday or 'simchat' in raw_holiday or 'shemini' in raw_holiday %}
-        {% set ns_h.chosen_img = img_sukkot | default('/local/backgrounds/sukkot.jpg', true) %}
+        {% set ns_h.chosen_img = img_sukkot | default('/local/backgrounds/sucot.jpeg', true) %}
         {% set ns_h.chosen_lead = (lead_sukkot | default(0, true)) | int(0) %}
       {% elif 'chanuk' in raw_holiday or 'hanuk' in raw_holiday %}
-        {% set ns_h.chosen_img = img_chanukah | default('/local/backgrounds/chanukah.jpg', true) %}
+        {% set ns_h.chosen_img = img_chanukah | default('/local/backgrounds/chanukah.jpeg', true) %}
         {% set ns_h.chosen_lead = (lead_chanukah | default(0, true)) | int(0) %}
       {% elif 'purim' in raw_holiday %}
-        {% set ns_h.chosen_img = img_purim | default('/local/backgrounds/purim.jpg', true) %}
+        {% set ns_h.chosen_img = img_purim | default('/local/backgrounds/purim.jpeg', true) %}
         {% set ns_h.chosen_lead = (lead_purim | default(0, true)) | int(0) %}
       {% elif 'pesach' in raw_holiday or 'passover' in raw_holiday %}
-        {% set ns_h.chosen_img = img_pesach | default('/local/backgrounds/pesach.jpg', true) %}
+        {% set ns_h.chosen_img = img_pesach | default('/local/backgrounds/pessach.jpeg', true) %}
         {% set ns_h.chosen_lead = (lead_pesach | default(0, true)) | int(0) %}
       {% elif 'shavuot' in raw_holiday %}
-        {% set ns_h.chosen_img = img_shavuot | default('/local/backgrounds/shavuot.jpg', true) %}
+        {% set ns_h.chosen_img = img_shavuot | default('/local/backgrounds/shavuot.jpeg', true) %}
         {% set ns_h.chosen_lead = (lead_shavuot | default(0, true)) | int(0) %}
       {% else %}
-        {% set ns_h.chosen_img = img_yt_default | default('/local/backgrounds/yomtov_default.jpg', true) %}
+        {% set ns_h.chosen_img = img_yt_default | default('/local/backgrounds/yom_tov.jpeg', true) %}
         {% set ns_h.chosen_lead = (lead_yt_default | default(0, true)) | int(0) %}
       {% endif %}
 
@@ -423,39 +423,39 @@ variables:
       {{ ns_h.chosen_img }}
     {% elif weekday == 5 %}
       {% if slot == 'morning' %}
-        {{ img_fri_m | default('/local/backgrounds/friday_morning.jpg', true) }}
+        {{ img_fri_m | default('/local/backgrounds/erev_morning.jpeg', true) }}
       {% elif slot == 'midday' %}
-        {{ img_fri_d | default('/local/backgrounds/friday_midday.jpg', true) }}
+        {{ img_fri_d | default('/local/backgrounds/erev_midday.jpeg', true) }}
       {% else %}
-        {{ img_fri_n | default('/local/backgrounds/friday_night.jpg', true) }}
+        {{ img_fri_n | default('/local/backgrounds/erev_night.jpeg', true) }}
       {% endif %}
     {% elif weekday == 6 and cur_t < m_t %}
-      {{ img_fri_n | default('/local/backgrounds/friday_night.jpg', true) }}
+      {{ img_fri_n | default('/local/backgrounds/erev_night.jpeg', true) }}
     {% elif weekday == 6 and cur_t >= m_t %}
       {% if has_shabbat_sensor %}
         {% if sensor_shabbat_on %}
-          {{ img_shabbat | default('/local/backgrounds/shabbat.jpg', true) }}
+          {{ img_shabbat | default('/local/backgrounds/shabat.jpeg', true) }}
         {% elif slot == 'morning' %}
-          {{ img_reg_m | default('/local/backgrounds/regular_morning.jpg', true) }}
+          {{ img_reg_m | default('/local/backgrounds/morning.jpeg', true) }}
         {% elif slot == 'midday' %}
-          {{ img_reg_d | default('/local/backgrounds/regular_midday.jpg', true) }}
+          {{ img_reg_d | default('/local/backgrounds/midday.jpeg', true) }}
         {% else %}
-          {{ img_reg_n | default('/local/backgrounds/regular_night.jpg', true) }}
+          {{ img_reg_n | default('/local/backgrounds/night.jpeg', true) }}
         {% endif %}
       {% else %}
         {% if slot in ['morning', 'midday'] %}
-          {{ img_shabbat | default('/local/backgrounds/shabbat.jpg', true) }}
+          {{ img_shabbat | default('/local/backgrounds/shabat.jpeg', true) }}
         {% else %}
-          {{ img_reg_n | default('/local/backgrounds/regular_night.jpg', true) }}
+          {{ img_reg_n | default('/local/backgrounds/night.jpeg', true) }}
         {% endif %}
       {% endif %}
     {% else %}
       {% if slot == 'morning' %}
-        {{ img_reg_m | default('/local/backgrounds/regular_morning.jpg', true) }}
+        {{ img_reg_m | default('/local/backgrounds/morning.jpeg', true) }}
       {% elif slot == 'midday' %}
-        {{ img_reg_d | default('/local/backgrounds/regular_midday.jpg', true) }}
+        {{ img_reg_d | default('/local/backgrounds/midday.jpeg', true) }}
       {% else %}
-        {{ img_reg_n | default('/local/backgrounds/regular_night.jpg', true) }}
+        {{ img_reg_n | default('/local/backgrounds/night.jpeg', true) }}
       {% endif %}
     {% endif %}
 
